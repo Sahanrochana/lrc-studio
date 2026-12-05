@@ -27,7 +27,8 @@ import com.lrcstudio.app.util.fabBottomPadding
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onSongClick: (Song) -> Unit,
-    onImportLrcFile: () -> Unit
+    onImportLrcFile: () -> Unit,
+    onImportAudio: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     var showNewSongSheet by remember { mutableStateOf(false) }
@@ -137,6 +138,10 @@ fun LibraryScreen(
 
     if (showNewSongSheet) {
         NewSongSheet(
+            onImportAudio = {
+                showNewSongSheet = false
+                onImportAudio()
+            },
             onPasteLyrics = {
                 showNewSongSheet = false
                 showPasteDialog = true
@@ -210,6 +215,7 @@ fun LibraryScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewSongSheet(
+    onImportAudio: () -> Unit,
     onPasteLyrics: () -> Unit,
     onImportLrc: () -> Unit,
     onDismiss: () -> Unit
@@ -229,6 +235,13 @@ private fun NewSongSheet(
                 text = "Create New Project",
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            NewSongOption(
+                icon = Icons.Default.LibraryMusic,
+                title = "Import audio",
+                subtitle = "Choose a song first, then add lyrics",
+                onClick = onImportAudio
             )
 
             NewSongOption(
