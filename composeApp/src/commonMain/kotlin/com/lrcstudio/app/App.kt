@@ -69,7 +69,7 @@ fun App(
     }
 
     // Keep the display awake only while the editor (including preview) is open.
-    val keepScreenOn = currentScreen is Screen.Editor
+    val keepScreenOn = settings.keepScreenOn && currentScreen is Screen.Editor
     val screenOnCallback by rememberUpdatedState(onKeepScreenOn)
     DisposableEffect(keepScreenOn) {
         screenOnCallback(keepScreenOn)
