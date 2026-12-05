@@ -4,6 +4,11 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -53,8 +58,6 @@ fun PlayerBar(
     speedBelowSeek: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f)
-
     val playInteractionSource = remember { MutableInteractionSource() }
     val prevInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
@@ -81,22 +84,33 @@ fun PlayerBar(
     )
 
     val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, primary.copy(alpha = 0.22f)),
         colors = CardDefaults.cardColors(
-            containerColor = surfaceVariant.copy(alpha = 0.7f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.LibraryMusic, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("AUDIO TRANSPORT", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(if (playerState.state == PlaybackState.PLAYING) "Playing" else "Ready", style = MaterialTheme.typography.labelSmall, color = secondary)
+            }
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +148,7 @@ fun PlayerBar(
                             .weight(1f)
                             .height(44.dp)
                             .clip(RoundedCornerShape(22.dp))
-                            .background(primary)
+                            .background(Brush.horizontalGradient(listOf(primary, androidx.compose.ui.graphics.lerp(primary, secondary, 0.25f))))
                             .clickable(
                                 interactionSource = playInteractionSource,
                                 indication = null,
@@ -204,11 +218,12 @@ fun PlayerBar(
                 Text(
                     text = formatDuration(playerState.currentPosition),
                     style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
                     color = onSurfaceVariant
                 )
 
                 Slider(
-                    value = playerState.currentPosition.toFloat(),
+                    value = playerState.currentPosition.coerceIn(0L, playerState.duration.coerceAtLeast(0L)).toFloat(),
                     onValueChange = { onSeek(it.toLong()) },
                     valueRange = 0f..playerState.duration.coerceAtLeast(1).toFloat(),
                     modifier = Modifier
@@ -217,15 +232,52 @@ fun PlayerBar(
                     colors = SliderDefaults.colors(
                         thumbColor = primary,
                         activeTrackColor = primary,
-                        inactiveTrackColor = surfaceVariant
+                        inactiveTrackColor = primary.copy(alpha = 0.16f)
                     )
                 )
 
                 Text(
                     text = formatDuration(playerState.duration),
                     style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
                     color = onSurfaceVariant
                 )
+            }
+
+            if (playerState.waveform.isNotEmpty()) {
+                Text("WAVEFORM", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
+                val peaks = playerState.waveform
+                val duration = playerState.duration
+                val progress = if (duration > 0L) (playerState.currentPosition.toDouble() / duration).toFloat().coerceIn(0f, 1f) else 0f
+                val seekCallback by rememberUpdatedState(onSeek)
+                Canvas(
+                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                        .pointerInput(duration) {
+                            detectTapGestures { point ->
+                                if (duration > 0L && size.width > 0) {
+                                    seekCallback((point.x / size.width * duration).toLong().coerceIn(0L, duration))
+                                }
+                            }
+                        }
+                ) {
+                    val step = size.width / peaks.size
+                    peaks.forEachIndexed { index, amplitude ->
+                        val x = (index + 0.5f) * step
+                        val half = amplitude.coerceIn(0f, 1f) * size.height * 0.43f
+                        drawLine(
+                            color = if (x <= size.width * progress) androidx.compose.ui.graphics.lerp(primary, secondary, index.toFloat() / peaks.size) else onSurfaceVariant.copy(alpha = 0.35f),
+                            start = Offset(x, size.height / 2 - half),
+                            end = Offset(x, size.height / 2 + half),
+                            strokeWidth = (step * 0.65f).coerceAtLeast(1f),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    val cursor = size.width * progress
+                    drawLine(secondary, Offset(cursor, 0f), Offset(cursor, size.height), strokeWidth = 2.dp.toPx())
+                }
+            } else if (playerState.waveformLoading) {
+                Text("Analyzing audio…", style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
             if (speedBelowSeek) {
@@ -322,7 +374,7 @@ private fun SpeedPresets(
                     onClick = { onSpeedChange(preset) },
                     label = {
                         Text(
-                            text = "%.2gx".format(preset),
+                            text = "${preset}x",
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                         )
@@ -362,7 +414,7 @@ private fun SpeedPresets(
         contentAlignment = Alignment.Center
     ) {
             Text(
-                text = "%.2fx".format(currentSpeed),
+                text = "${currentSpeed}x",
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 color = primary,
@@ -393,7 +445,7 @@ fun SpeedControl(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "%.2fx".format(currentSpeed),
+                text = "${currentSpeed}x",
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = primary,
@@ -467,7 +519,7 @@ fun SpeedControl(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "%.2fx".format(currentSpeed),
+                    text = "${currentSpeed}x",
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                     color = primary
