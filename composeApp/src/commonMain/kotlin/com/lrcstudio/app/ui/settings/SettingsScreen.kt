@@ -116,6 +116,19 @@ fun SettingsScreen(
                 )
             }
 
+            SettingsSection("Audio & playback") {
+                SettingsRow(
+                    title = "Keep screen on",
+                    subtitle = "Prevent screen timeout while editing or previewing lyrics",
+                    trailing = {
+                        AccentSwitch(
+                            checked = settings.keepScreenOn,
+                            onCheckedChange = { settingsRepository.setKeepScreenOn(it) }
+                        )
+                    }
+                )
+            }
+
             SettingsSection("Lyrics preview (beta)") {
                 SettingsRow(
                     title = "Braccato lyrics preview",
