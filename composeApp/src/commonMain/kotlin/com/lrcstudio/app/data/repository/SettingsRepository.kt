@@ -35,13 +35,11 @@ data class AppSettings(
     val landscapeOverlay: Boolean = false,
     val disableFullscreen: Boolean = false,
     val isEnhancedLrcEnabled: Boolean = false,
-    /** Beta: replaces the editor preview with the Braccato-style renderer. */
     val braccatoPreview: Boolean = false,
-    /** Braccato: untagged lines sit on the left instead of the centre. */
     val braccatoUntaggedLeft: Boolean = false,
     val skipStandalonePunctuation: Boolean = true,
-    /** Export format while word-level sync is on: "elrc" or "ttml". */
-    val richsyncFormat: String = "elrc"
+    val richsyncFormat: String = "elrc",
+    val keepScreenOn: Boolean = true
 )
 
 class SettingsRepository(private val storageDir: String) {
@@ -60,9 +58,9 @@ class SettingsRepository(private val storageDir: String) {
         saveToDisk()
     }
 
-    fun toggleCompactControls() {
+    fun setKeepScreenOn(enabled: Boolean) {
         _settings.value = _settings.value.copy(
-            compactControls = !_settings.value.compactControls
+            keepScreenOn = enabled
         )
         saveToDisk()
     }
@@ -77,6 +75,42 @@ class SettingsRepository(private val storageDir: String) {
     fun setSwipeActivationThresholdDp(value: Int) {
         _settings.value = _settings.value.copy(
             swipeActivationThresholdDp = value.coerceIn(50, 150)
+        )
+        saveToDisk()
+    }
+
+    fun setAccentColor(name: String) {
+        _settings.value = _settings.value.copy(
+            accentColorName = name
+        )
+        saveToDisk()
+    }
+
+    fun setCustomAccentColor(hex: String?) {
+        _settings.value = _settings.value.copy(
+            customAccentColor = hex,
+            accentColorName = if (hex != null) "Custom" else "Purple"
+        )
+        saveToDisk()
+    }
+
+    fun setLandscapeSplitRatio(ratio: Float) {
+        _settings.value = _settings.value.copy(
+            landscapeSplitRatio = ratio.coerceIn(0.40f, 0.60f)
+        )
+        saveToDisk()
+    }
+
+    fun setLrcSaveDirectory(path: String?) {
+        _settings.value = _settings.value.copy(
+            lrcSaveDirectory = path
+        )
+        saveToDisk()
+    }
+
+    fun toggleCompactControls() {
+        _settings.value = _settings.value.copy(
+            compactControls = !_settings.value.compactControls
         )
         saveToDisk()
     }
@@ -144,21 +178,6 @@ class SettingsRepository(private val storageDir: String) {
         saveToDisk()
     }
 
-    fun setAccentColor(name: String) {
-        _settings.value = _settings.value.copy(
-            accentColorName = name
-        )
-        saveToDisk()
-    }
-
-    fun setCustomAccentColor(hex: String?) {
-        _settings.value = _settings.value.copy(
-            customAccentColor = hex,
-            accentColorName = if (hex != null) "Custom" else "Purple"
-        )
-        saveToDisk()
-    }
-
     fun toggleForceLandscapeEditor() {
         _settings.value = _settings.value.copy(
             forceLandscapeEditor = !_settings.value.forceLandscapeEditor
@@ -187,13 +206,6 @@ class SettingsRepository(private val storageDir: String) {
         saveToDisk()
     }
 
-    fun setLandscapeSplitRatio(ratio: Float) {
-        _settings.value = _settings.value.copy(
-            landscapeSplitRatio = ratio.coerceIn(0.40f, 0.60f)
-        )
-        saveToDisk()
-    }
-
     fun toggleLandscapeOverlay() {
         _settings.value = _settings.value.copy(
             landscapeOverlay = !_settings.value.landscapeOverlay
@@ -204,23 +216,6 @@ class SettingsRepository(private val storageDir: String) {
     fun toggleDisableFullscreen() {
         _settings.value = _settings.value.copy(
             disableFullscreen = !_settings.value.disableFullscreen
-        )
-        saveToDisk()
-    }
-
-    /**
-     * Word-level sync has three states: "off", "elrc" and "ttml".
-     * [AppSettings.isEnhancedLrcEnabled] stays the single on/off flag while
-     * [AppSettings.richsyncFormat] picks the export format.
-     */
-    fun setRichsyncMode(mode: String) {
-        val normalized = when (mode) {
-            "elrc", "ttml" -> mode
-            else -> "off"
-        }
-        _settings.value = _settings.value.copy(
-            isEnhancedLrcEnabled = normalized != "off",
-            richsyncFormat = if (normalized == "off") _settings.value.richsyncFormat else normalized
         )
         saveToDisk()
     }
@@ -246,9 +241,14 @@ class SettingsRepository(private val storageDir: String) {
         saveToDisk()
     }
 
-    fun setLrcSaveDirectory(path: String?) {
+    fun setRichsyncMode(mode: String) {
+        val normalized = when (mode) {
+            "elrc", "ttml" -> mode
+            else -> "off"
+        }
         _settings.value = _settings.value.copy(
-            lrcSaveDirectory = path
+            isEnhancedLrcEnabled = normalized != "off",
+            richsyncFormat = if (normalized == "off") _settings.value.richsyncFormat else normalized
         )
         saveToDisk()
     }
