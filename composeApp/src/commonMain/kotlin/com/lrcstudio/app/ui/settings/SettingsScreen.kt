@@ -1,5 +1,6 @@
 package com.lrcstudio.app.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,11 +16,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,7 @@ fun SettingsScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 title = {
-                    Text("Settings", style = MaterialTheme.typography.titleLarge)
+                    Text("Settings", style = MaterialTheme.typography.headlineMedium)
                 }
             )
         }
@@ -69,8 +70,30 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .padding(bottom = fabBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f)
+                            )
+                        )
+                    )
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+                    .padding(20.dp)
+            ) {
+                Text("BEYOND", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(6.dp))
+                Text("Make it yours", style = MaterialTheme.typography.headlineSmall)
+                Text("Customize your lyrics studio", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             SettingsSection("Appearance") {
                 SettingsRow(
                     title = "Dark theme",
@@ -93,7 +116,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection("Preview (beta)") {
+            SettingsSection("Lyrics preview (beta)") {
                 SettingsRow(
                     title = "Braccato lyrics preview",
                     subtitle = "Replace the editor preview with the modern word-by-word renderer",
@@ -116,7 +139,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection("Swipe") {
+            SettingsSection("Swipe gestures") {
                 var activationSlider by remember(settings.swipeActivationThresholdDp) {
                     mutableFloatStateOf(settings.swipeActivationThresholdDp.toFloat())
                 }
@@ -189,7 +212,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection("Buttons") {
+            SettingsSection("Editor controls") {
                 SettingsRow(
                     title = "Snap button",
                     subtitle = "Show snap-to-current-position button",
@@ -242,7 +265,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection("Landscape") {
+            SettingsSection("Landscape layout") {
                 SettingsRow(
                     title = "Invert landscape sides",
                     subtitle = "Swap lyrics and controls sides in landscape mode",
@@ -297,7 +320,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection("Export") {
+            SettingsSection("Export & storage") {
                 val pickDirectory = rememberDirectoryPickerLauncher { path ->
                     if (path != null) {
                         settingsRepository.setLrcSaveDirectory(path)
@@ -357,7 +380,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSection("Richsync") {
+            SettingsSection("Word-level sync") {
                 val modeIndex = when {
                     !settings.isEnhancedLrcEnabled -> 0
                     settings.richsyncFormat == "ttml" -> 2
@@ -478,8 +501,8 @@ fun SettingsScreen(
                     }
                 }
                 SettingsRow(
-                    title = "LRC Studio",
-                    subtitle = "Create and edit LRC lyrics easily"
+                    title = "BEYOND LRC Studio",
+                    subtitle = "Every word. Perfectly timed."
                 )
                 if (settings.devSettingsUnlocked) {
                     HorizontalDivider(
@@ -551,17 +574,19 @@ private fun SettingsSection(
     Column {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
         )
         Card(
-            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
             )
         ) {
-            Column(modifier = Modifier.padding(4.dp)) {
+            Column(modifier = Modifier.padding(6.dp)) {
                 content()
             }
         }
@@ -592,6 +617,7 @@ private fun SettingsRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Spacer(Modifier.width(10.dp))
         trailing()
     }
 }
@@ -709,8 +735,8 @@ fun AccentSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = MaterialTheme.colorScheme.primary,
-            checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+            checkedTrackColor = MaterialTheme.colorScheme.primary,
             uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
