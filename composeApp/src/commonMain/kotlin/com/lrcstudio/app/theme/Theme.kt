@@ -108,7 +108,7 @@ fun LRCStudioTheme(
     customAccent: Color? = null,
     content: @Composable () -> Unit
 ) {
-    val targetScheme = if (customAccent != null) {
+    val originalScheme = if (customAccent != null) {
         customAccentScheme(customAccent, darkTheme)
     } else if (darkTheme) {
         val bg = accent.darkBackground
@@ -163,8 +163,69 @@ fun LRCStudioTheme(
             surfaceDim = lerp(bg, sv, 0.85f),
         )
     }
+val targetScheme = if (darkTheme) {
+    val isBeyondDefault =
+        accent == AccentPreset.Purple && customAccent == null
 
-    val normalSpec = tween<Color>(durationMillis = 400)
+    originalScheme.copy(
+        primary = if (isBeyondDefault)
+            Color(0xFF8B5CF6)
+        else originalScheme.primary,
+
+        onPrimary = if (isBeyondDefault)
+            Color(0xFF08080C)
+        else originalScheme.onPrimary,
+
+        primaryContainer = if (isBeyondDefault)
+            Color(0xFF382268)
+        else originalScheme.primaryContainer,
+
+        onPrimaryContainer = if (isBeyondDefault)
+            Color(0xFFFFFFFF)
+        else originalScheme.onPrimaryContainer,
+
+        secondary = if (isBeyondDefault)
+            Color(0xFF06B6D4)
+        else originalScheme.secondary,
+
+        onSecondary = if (isBeyondDefault)
+            Color(0xFF08080C)
+        else originalScheme.onSecondary,
+
+        tertiary = if (isBeyondDefault)
+            Color(0xFF22D3EE)
+        else originalScheme.tertiary,
+
+        onTertiary = if (isBeyondDefault)
+            Color(0xFF08080C)
+        else originalScheme.onTertiary,
+
+        background = Color(0xFF08080C),
+        onBackground = Color(0xFFFFFFFF),
+
+        surface = Color(0xFF08080C),
+        onSurface = Color(0xFFFFFFFF),
+
+        surfaceVariant = Color(0xFF15151F),
+        onSurfaceVariant = Color(0xFFA1A1AA),
+
+        surfaceContainerLow = Color(0xFF101018),
+        surfaceContainer = Color(0xFF15151F),
+        surfaceContainerHigh = Color(0xFF1C1C2A),
+        surfaceContainerHighest = Color(0xFF252536),
+
+        surfaceBright = Color(0xFF252536),
+        surfaceDim = Color(0xFF08080C),
+
+        outline = Color(0xFF71717A),
+        outlineVariant = Color(0xFF2D2D3D),
+
+        surfaceTint = Color.Transparent
+    )
+} else {
+    originalScheme
+}
+    val normalSpec = tween<Color>(durationMillis = 200)
     val snapSpec = tween<Color>(durationMillis = 0)
     val bg by animateColorAsState(targetScheme.background, normalSpec, label = "bg")
     val onBg by animateColorAsState(targetScheme.onBackground, snapSpec, label = "onBg")
