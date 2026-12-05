@@ -81,6 +81,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lrcstudio.app.theme.BeyondLyricsStyle
+import com.lrcstudio.app.theme.BeyondTimestampStyle
 import com.lrcstudio.app.data.model.VocalRole
 import com.lrcstudio.app.domain.usecase.Punctuation
 import com.lrcstudio.app.domain.usecase.RomanizationPack
@@ -764,7 +766,7 @@ fun EditorScreen(
                                         .fillMaxSize()
                                         .graphicsLayer(scaleX = timeScale)
                                         .clip(RoundedCornerShape(28.dp))
-                                        .background(MaterialTheme.colorScheme.primary)
+                                        .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary, lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary, 0.25f))))
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -778,7 +780,7 @@ fun EditorScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Time",
+                                        text = "Sync",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
@@ -915,7 +917,7 @@ fun EditorScreen(
                     TopAppBar(
                         title = {
                             Text(
-                                text = state.song?.title ?: "Editor",
+                                text = state.song?.title ?: "Sync Studio",
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -1021,7 +1023,7 @@ fun EditorScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = state.song?.title ?: "Editor",
+                            text = state.song?.title ?: "Sync Studio",
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -1556,7 +1558,7 @@ fun EditorScreen(
                                     .fillMaxSize()
                                     .graphicsLayer(scaleX = timeScale)
                                     .clip(RoundedCornerShape(28.dp))
-                                    .background(MaterialTheme.colorScheme.primary)
+                                    .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary, lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary, 0.25f))))
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1570,7 +1572,7 @@ fun EditorScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Time",
+                                    text = "Sync",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
@@ -2493,7 +2495,7 @@ private fun LyricLineCard(
     val containerColor = when {
         isCurrentLine -> MaterialTheme.colorScheme.primaryContainer
         line.isBackground -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> MaterialTheme.colorScheme.surfaceContainer
     }
 
     // The second voice answers the first one, so its lyrics are aligned to the
@@ -2507,7 +2509,7 @@ private fun LyricLineCard(
     val lineTextStyle = if (line.isBackground) {
         MaterialTheme.typography.bodySmall
     } else {
-        MaterialTheme.typography.bodyMedium
+        BeyondLyricsStyle
     }
     val lineTextColor = if (line.isBackground) {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
@@ -2698,7 +2700,8 @@ private fun LyricLineCard(
                         )
                     } else Modifier
                 ),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, if (isCurrentLine) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f) else MaterialTheme.colorScheme.outlineVariant),
             colors = CardDefaults.cardColors(containerColor = containerColor),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -2730,7 +2733,7 @@ private fun LyricLineCard(
                             ) {
                                 Text(
                                     text = line.timestampFormatted,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = BeyondTimestampStyle.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize),
                                     fontFamily = FontFamily.Monospace,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -2785,7 +2788,7 @@ private fun LyricLineCard(
                             ) {
                                 Text(
                                     text = line.timestampFormatted,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = BeyondTimestampStyle.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize),
                                     fontFamily = FontFamily.Monospace,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -3559,7 +3562,7 @@ private fun ImportAudioButton(onClick: () -> Unit, modifier: Modifier = Modifier
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                "Import music file",
+                "Import audio track",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
