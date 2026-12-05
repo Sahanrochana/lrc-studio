@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.lrcstudio.app.data.model.Song
 import com.lrcstudio.app.data.repository.SettingsRepository
 import com.lrcstudio.app.data.repository.SongRepository
 import com.lrcstudio.app.domain.usecase.SyncUseCase
@@ -90,6 +92,29 @@ fun App(
         }
     }
 
+    val projectScope = rememberCoroutineScope()
+    var pendingAudioPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingLyrics by rememberSaveable { mutableStateOf("") }
+    var creatingProject by remember { mutableStateOf(false) }
+    var creationError by remember { mutableStateOf<String?>(null) }
+
+    fun openProject(song: Song) {
+        val vm = EditorViewModel(songRepository, SyncUseCase(), audioPlayer)
+        vm.loadSong(song.id)
+        editorViewModel = vm
+        navDirection = NavDirection.Forward
+        editorSongId = song.id
+        screenName = "editor"
+    }
+
+    val launchProjectAudioPicker = rememberAudioFilePickerLauncher { path ->
+        if (path.isNotBlank()) {
+            pendingLyrics = ""
+            creationError = null
+            pendingAudioPath = path
+        }
+    }
+
     val launchLrcPicker = rememberLrcFilePickerLauncher { content ->
         libraryViewModel.createSongFromLrcContent(content)
     }
@@ -109,6 +134,55 @@ fun App(
         accent = AccentPreset.fromName(settings.accentColorName),
         customAccent = settings.customAccentColor?.let { parseHexColor(it) }
     ) {
+
+        pendingAudioPath?.let { path ->
+            AlertDialog(
+                onDismissRequest = { if (!creatingProject) pendingAudioPath = null },
+                shape = RoundedCornerShape(24.dp),
+                title = { Text("New audio project") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Paste lyrics now, or create an empty project.")
+                        OutlinedTextField(
+                            value = pendingLyrics,
+                            onValueChange = { pendingLyrics = it },
+                            enabled = !creatingProject,
+                            label = { Text("Lyrics (optional)") },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp),
+                            maxLines = 8,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        if (creatingProject) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        creationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !creatingProject, onClick = {
+                        creatingProject = true
+                        creationError = null
+                        projectScope.launch {
+                            try {
+                                val song = libraryViewModel.createAudioProject(path, pendingLyrics)
+                                pendingAudioPath = null
+                                pendingLyrics = ""
+                                openProject(song)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                creationError = e.message ?: "Could not create project"
+                            } finally {
+                                creatingProject = false
+                            }
+                        }
+                    }) { Text("Create project") }
+                },
+                dismissButton = {
+                    TextButton(enabled = !creatingProject, onClick = { pendingAudioPath = null }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
 
         SystemBackHandler(
             enabled = currentScreen is Screen.Editor || currentScreen is Screen.DeveloperSettings,
@@ -175,18 +249,8 @@ fun App(
                         is Screen.Library -> {
                             LibraryScreen(
                                 viewModel = libraryViewModel,
-                                onSongClick = { song ->
-                                    val vm = EditorViewModel(
-                                        songRepository = songRepository,
-                                        syncUseCase = SyncUseCase(),
-                                        audioPlayer = audioPlayer
-                                    )
-                                    vm.loadSong(song.id)
-                                    editorViewModel = vm
-                                    navDirection = NavDirection.Forward
-                                    screenName = "editor"
-                                    editorSongId = song.id
-                                },
+                                onSongClick = { song -> openProject(song) },
+                                onImportAudio = launchProjectAudioPicker,
                                 onImportLrcFile = launchLrcPicker
                             )
                         }
