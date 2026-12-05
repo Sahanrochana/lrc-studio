@@ -46,7 +46,10 @@ import com.lrcstudio.app.util.rememberStorageDir
 private enum class NavDirection { Forward, Back, Tab, Immediate }
 
 @Composable
-fun App(audioPlayer: AudioPlayer) {
+fun App(
+    audioPlayer: AudioPlayer,
+    onKeepScreenOn: (Boolean) -> Unit = {}
+) {
     val storageDir = rememberStorageDir()
     val songRepository = remember { SongRepository(storageDir) }
     val settingsRepository = remember { SettingsRepository(storageDir) }
@@ -63,6 +66,14 @@ fun App(audioPlayer: AudioPlayer) {
         "developer" -> Screen.DeveloperSettings
         "settings" -> Screen.Settings
         else -> Screen.Library
+    }
+
+    // Keep the display awake only while the editor (including preview) is open.
+    val keepScreenOn = currentScreen is Screen.Editor
+    val screenOnCallback by rememberUpdatedState(onKeepScreenOn)
+    DisposableEffect(keepScreenOn) {
+        screenOnCallback(keepScreenOn)
+        onDispose { screenOnCallback(false) }
     }
 
     if (currentScreen is Screen.Editor && editorViewModel == null) {
