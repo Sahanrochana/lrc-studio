@@ -4,6 +4,10 @@ import com.lrcstudio.app.data.model.LrcLine
 import com.lrcstudio.app.data.model.Song
 import com.lrcstudio.app.data.repository.SongRepository
 import com.lrcstudio.app.data.parser.LrcParser
+import com.lrcstudio.app.util.extractAudioMetadata
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -20,53 +24,60 @@ data class LibraryState(
         }
 }
 
-class LibraryViewModel(
-    private val songRepository: SongRepository
-) {
+class LibraryViewModel(private val songRepository: SongRepository) {
     private val _state = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = _state
 
-    init {
-        refresh()
-    }
+    init { refresh() }
 
     fun refresh() {
         val current = _state.value
-        _state.value = LibraryState(
-            songs = songRepository.getAll(),
-            searchQuery = current.searchQuery
-        )
+        _state.value = LibraryState(songs = songRepository.getAll(), searchQuery = current.searchQuery)
     }
 
     fun onSearchQueryChange(query: String) {
         _state.value = _state.value.copy(searchQuery = query)
     }
 
-    fun createSongFromPastedText(text: String): Song {
-        val lines = text.lines()
-            .filter { it.isNotBlank() }
-            .mapIndexed { i, line -> LrcLine(text = line.trim(), index = i) }
+    private fun lyricLines(text: String): List<LrcLine> = text.lines()
+        .filter { it.isNotBlank() }
+        .mapIndexed { i, line -> LrcLine(text = line.trim(), index = i) }
 
-        val song = Song(
-            id = "",
-            title = "Untitled",
-            artist = "Unknown",
-            lyrics = lines
-        )
-        val saved = songRepository.add(song)
+    private fun fallbackTitle(audioPath: String): String = audioPath
+        .substringAfterLast('/').substringBeforeLast('.')
+        .replaceFirst(Regex("^[a-zA-Z]+:\\d+%2F"), "")
+        .take(120).ifBlank { "Untitled" }
+
+    fun createSongFromPastedText(text: String): Song {
+        val saved = songRepository.add(Song(id = "", title = "Untitled", artist = "Unknown", lyrics = lyricLines(text)))
         refresh()
         return saved
     }
 
     fun createSongFromAudio(audioPath: String): Song {
-        val fileName = audioPath.substringAfterLast('/').substringBeforeLast('.')
-            .replaceFirst(Regex("^[a-zA-Z]+:\\d+%2F"), "")
-            .let { if (it.length > 60) it.take(60) else it }
+        val saved = songRepository.add(Song(id = "", title = fallbackTitle(audioPath), artist = "Unknown", audioPath = audioPath))
+        refresh()
+        return saved
+    }
+
+    suspend fun createAudioProject(audioPath: String, lyrics: String): Song {
+        val meta = withContext(Dispatchers.IO) {
+            try {
+                extractAudioMetadata(audioPath)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }
         val song = Song(
             id = "",
-            title = fileName.ifBlank { "Untitled" },
-            artist = "Unknown",
-            audioPath = audioPath
+            title = meta?.title?.takeIf { it.isNotBlank() } ?: fallbackTitle(audioPath),
+            artist = meta?.artist?.takeIf { it.isNotBlank() } ?: "Unknown",
+            album = meta?.album.orEmpty(),
+            composer = meta?.composer.orEmpty(),
+            audioPath = audioPath,
+            lyrics = lyricLines(lyrics)
         )
         val saved = songRepository.add(song)
         refresh()
@@ -74,14 +85,7 @@ class LibraryViewModel(
     }
 
     fun createSongFromLrcContent(lrcContent: String): Song {
-        val lyrics = LrcParser.parse(lrcContent)
-        val song = Song(
-            id = "",
-            title = "Untitled",
-            artist = "Unknown",
-            lyrics = lyrics
-        )
-        val saved = songRepository.add(song)
+        val saved = songRepository.add(Song(id = "", title = "Untitled", artist = "Unknown", lyrics = LrcParser.parse(lrcContent)))
         refresh()
         return saved
     }
